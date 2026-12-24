@@ -826,7 +826,7 @@
 
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
         <div>
-          <div style="font-size:12px;font-weight:700;color:var(--quiet);">되찾은 시간 (1개비당 11분)</div>
+          <div style="font-size:12px;font-weight:700;color:var(--quiet);">되찾은 시간 (1개비당 5분)</div>
           <div style="font-size:20px;font-weight:800;margin-top:2px;" id="kpiLife">0분</div>
         </div>
         <div style="text-align:right;">
@@ -869,7 +869,7 @@
         <button class="btn btn-primary" id="installPwaBtn" type="button">앱 설치하기</button>
         <button class="btn btn-soft" id="checkUpdBtn" type="button">업데이트 확인</button>
       </div>
-      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.6</div>
+      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.7</div>
     </div>
 
     <div class="card">
@@ -1194,7 +1194,7 @@
     const packs = cigs / 20;
     const saved = packs * session.packPrice;
     const dailySave = (session.cigsPerDay / 20) * session.packPrice;
-    const lifeMin = cigs * 11;
+    const lifeMin = cigs * 5;
     let doneCount = 0;
     let nextIdx = MILESTONES.length - 1;
     for (let i = 0; i < MILESTONES.length; i++) {
@@ -1384,7 +1384,7 @@
     ctx.fillText("되찾은 시간", padX + 36, timeY + (isTall ? 52 : 44));
     ctx.fillStyle = "rgba(204,251,241,0.52)";
     ctx.font = "600 20px Pretendard, sans-serif";
-    ctx.fillText("1개비당 약 11분 기준", padX + 36, timeY + (isTall ? 84 : 72));
+    ctx.fillText("1개비당 약 5분 기준", padX + 36, timeY + (isTall ? 84 : 72));
 
     ctx.save();
     ctx.textAlign = "right";
@@ -1685,7 +1685,7 @@
   }, 1000);
 
   // PWA Install & Optional Update
-  const APP_VERSION = "1.0.6";
+  const APP_VERSION = "1.0.7";
   let deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
