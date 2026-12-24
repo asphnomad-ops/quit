@@ -869,7 +869,7 @@
         <button class="btn btn-primary" id="installPwaBtn" type="button">앱 설치하기</button>
         <button class="btn btn-soft" id="checkUpdBtn" type="button">업데이트 확인</button>
       </div>
-      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.5</div>
+      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.6</div>
     </div>
 
     <div class="card">
@@ -1323,7 +1323,7 @@
     const session = loadSession();
     const stats = calcStats(session);
     const padX = 88;
-    const topY = isTall ? 140 : 104;
+    const topY = isTall ? 128 : 82;
 
     // Badge
     ctx.fillStyle = "rgba(240,253,250,0.12)";
@@ -1347,54 +1347,89 @@
     ctx.fillText(stats ? `${hrs}시간 ${mins}분째 맑은 숨` : "오늘부터 금연 시작", padX, topY + 328);
 
     // Divider
+    const divY = topY + (isTall ? 382 : 356);
     ctx.strokeStyle = "rgba(255,255,255,0.14)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(padX, topY + 382);
-    ctx.lineTo(W - padX, topY + 382);
+    ctx.moveTo(padX, divY);
+    ctx.lineTo(W - padX, divY);
     ctx.stroke();
 
     // 2 Glass KPI Cards
-    const cardY = topY + 432;
-    const cardW = (W - padX * 2 - 36) / 2;
-    const cardH = isTall ? 240 : 200;
+    const fullW = W - padX * 2;
+    const cardY = divY + (isTall ? 46 : 34);
+    const cardW = (fullW - 36) / 2;
+    const cardH = isTall ? 216 : 170;
 
     drawGlassCard(ctx, padX, cardY, cardW, cardH);
     drawGlassCard(ctx, padX + cardW + 36, cardY, cardW, cardH);
 
     ctx.fillStyle = "rgba(204,251,241,0.7)";
     ctx.font = "700 28px Pretendard, sans-serif";
-    ctx.fillText("피우지 않은 담배", padX + 36, cardY + 64);
-    ctx.fillText("절약한 금액", padX + cardW + 72, cardY + 64);
+    ctx.fillText("피우지 않은 담배", padX + 36, cardY + (isTall ? 64 : 56));
+    ctx.fillText("절약한 금액", padX + cardW + 72, cardY + (isTall ? 64 : 56));
 
     ctx.fillStyle = "#5EEAD4";
-    ctx.font = "800 58px Pretendard, sans-serif";
-    ctx.fillText(stats ? `${Math.floor(stats.cigs)}개비` : "0개비", padX + 36, cardY + 144);
-    ctx.fillText(stats ? `${fmtWon(stats.saved)}원` : "0원", padX + cardW + 72, cardY + 144);
+    ctx.font = "800 56px Pretendard, sans-serif";
+    ctx.fillText(stats ? `${Math.floor(stats.cigs)}개비` : "0개비", padX + 36, cardY + (isTall ? 146 : 124));
+    ctx.fillText(stats ? `${fmtWon(stats.saved)}원` : "0원", padX + cardW + 72, cardY + (isTall ? 146 : 124));
 
-    // Reclaimed Time Card (replaces body change progress)
-    const timeY = cardY + cardH + (isTall ? 44 : 36);
-    const timeH = isTall ? 228 : 196;
-    const fullW = W - padX * 2;
+    // Reclaimed Time Slim Glass Row
+    const timeY = cardY + cardH + (isTall ? 32 : 26);
+    const timeH = isTall ? 112 : 92;
     drawGlassCard(ctx, padX, timeY, fullW, timeH);
 
-    ctx.fillStyle = "rgba(204,251,241,0.72)";
-    ctx.font = "700 28px Pretendard, sans-serif";
-    ctx.fillText("되찾은 시간", padX + 40, timeY + 62);
+    ctx.fillStyle = "rgba(204,251,241,0.78)";
+    ctx.font = "700 26px Pretendard, sans-serif";
+    ctx.fillText("되찾은 시간", padX + 36, timeY + (isTall ? 52 : 44));
+    ctx.fillStyle = "rgba(204,251,241,0.52)";
+    ctx.font = "600 20px Pretendard, sans-serif";
+    ctx.fillText("1개비당 약 11분 기준", padX + 36, timeY + (isTall ? 84 : 72));
 
+    ctx.save();
+    ctx.textAlign = "right";
     ctx.fillStyle = "#5EEAD4";
-    ctx.font = "800 72px 'Barlow Condensed', Pretendard, sans-serif";
-    ctx.fillText(stats ? fmtLife(stats.lifeMin) : "0분", padX + 40, timeY + (isTall ? 156 : 140));
+    ctx.font = `800 ${isTall ? 52 : 46}px 'Barlow Condensed', Pretendard, sans-serif`;
+    ctx.fillText(stats ? fmtLife(stats.lifeMin) : "0분", padX + fullW - 36, timeY + (isTall ? 73 : 62));
+    ctx.restore();
 
-    ctx.fillStyle = "rgba(204,251,241,0.58)";
-    ctx.font = "600 22px Pretendard, sans-serif";
-    ctx.fillText("1개비당 약 11분 기준", padX + 40, timeY + (isTall ? 196 : 174));
+    // Milestone Progress (restored)
+    const msY = timeY + timeH + (isTall ? 66 : 44);
+    const msTitle = stats
+      ? (stats.allDone ? "모든 생체 회복 단계 달성" : `${stats.curMs.time} · ${stats.curMs.title}`)
+      : "20분 뒤부터 몸이 먼저 반응해요";
+    const msPct = stats ? (stats.allDone ? 100 : stats.curPct) : 0;
+
+    ctx.fillStyle = "rgba(204,251,241,0.72)";
+    ctx.font = "700 26px Pretendard, sans-serif";
+    ctx.fillText("현재 신체 회복 진행도", padX, msY);
+
+    ctx.fillStyle = "#F0FDFA";
+    ctx.font = "800 35px Pretendard, sans-serif";
+    ctx.fillText(msTitle, padX, msY + 50);
+
+    const barY = msY + (isTall ? 82 : 76);
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    roundRect(ctx, padX, barY, fullW, 22, 11);
+    ctx.fill();
+    if (msPct > 0) {
+      const grad = ctx.createLinearGradient(padX, 0, padX + fullW, 0);
+      grad.addColorStop(0, "#5EEAD4");
+      grad.addColorStop(1, "#34D399");
+      ctx.fillStyle = grad;
+      roundRect(ctx, padX, barY, Math.max(22, fullW * (msPct / 100)), 22, 11);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#99F6E4";
+    ctx.font = "800 28px Pretendard, sans-serif";
+    ctx.fillText(`${msPct < 10 && msPct > 0 ? msPct.toFixed(1) : Math.floor(msPct)}%`, padX, barY + 56);
 
     // Footer
     ctx.fillStyle = "rgba(204,251,241,0.55)";
     ctx.font = "600 24px Pretendard, sans-serif";
-    const footText = stats ? `시작 ${fmtDateTime(session.startMs)}` : "오늘의 맑은 선택을 응원합니다";
-    ctx.fillText(footText, padX, H - 80);
+    const footText = stats ? `시작 ${fmtDateTime(session.startMs)}  ·  달성 ${stats.doneCount}/${MILESTONES.length}단계` : "오늘의 맑은 선택을 응원합니다";
+    ctx.fillText(footText, padX, H - (isTall ? 80 : 64));
 
     try {
       $("saveShareImgBtn").href = canvas.toDataURL("image/png");
@@ -1650,7 +1685,7 @@
   }, 1000);
 
   // PWA Install & Optional Update
-  const APP_VERSION = "1.0.5";
+  const APP_VERSION = "1.0.6";
   let deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
