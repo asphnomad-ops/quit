@@ -65,6 +65,24 @@
     max-width: 560px;
     margin: 0 auto;
     padding: 14px 16px 24px;
+    perspective: 950px;
+    overflow-x: clip;
+  }
+  .page-flip-enter-next {
+    animation: pageFlipNext 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: left center;
+  }
+  .page-flip-enter-prev {
+    animation: pageFlipPrev 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: right center;
+  }
+  @keyframes pageFlipNext {
+    0% { opacity: 0.25; transform: translateX(28px) rotateY(-12deg) scale(0.985); }
+    100% { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); }
+  }
+  @keyframes pageFlipPrev {
+    0% { opacity: 0.25; transform: translateX(-28px) rotateY(12deg) scale(0.985); }
+    100% { opacity: 1; transform: translateX(0) rotateY(0deg) scale(1); }
   }
   @media (min-width: 780px) {
     .app { max-width: 780px; }
@@ -851,11 +869,11 @@
         <button class="btn btn-primary" id="installPwaBtn" type="button">앱 설치하기</button>
         <button class="btn btn-soft" id="checkUpdBtn" type="button">업데이트 확인</button>
       </div>
-      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.4</div>
+      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.5</div>
     </div>
 
     <div class="card">
-      <h2 class="section-title">인스타 공유용 이미지 저장</h2>
+      <h2 class="section-title">사진저장</h2>
       <p class="section-desc">현재 금연 현황을 깔끔한 한 장의 카드로 만들어 사진함에 저장해요.</p>
       <div class="ratio-row">
         <button class="chip-btn active" type="button" data-ratio="1080x1080">정방형 1:1 (피드)</button>
@@ -1189,12 +1207,29 @@
     return { elapsedSec, cigs, packs, saved, dailySave, lifeMin, doneCount, allDone, curMs, curPct };
   }
 
-  function switchTab(tab) {
+  const TAB_ORDER = ["home", "health", "settings"];
+  function switchTab(tab, animateDir) {
+    if (!TAB_ORDER.includes(tab)) return;
+    const prevIdx = TAB_ORDER.indexOf(activeTab);
+    const nextIdx = TAB_ORDER.indexOf(tab);
+    const dir = animateDir || (nextIdx > prevIdx ? "next" : (nextIdx < prevIdx ? "prev" : ""));
     activeTab = tab;
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-    $("tabHome").classList.toggle("hidden", tab !== "home");
-    $("tabHealth").classList.toggle("hidden", tab !== "health");
-    $("tabSettings").classList.toggle("hidden", tab !== "settings");
+    const map = { home: $("tabHome"), health: $("tabHealth"), settings: $("tabSettings") };
+    TAB_ORDER.forEach((k) => {
+      const el = map[k];
+      if (!el) return;
+      el.classList.remove("page-flip-enter-next", "page-flip-enter-prev");
+      if (k === tab) {
+        el.classList.remove("hidden");
+        if (dir && prevIdx !== nextIdx) {
+          void el.offsetWidth;
+          el.classList.add(dir === "next" ? "page-flip-enter-next" : "page-flip-enter-prev");
+        }
+      } else {
+        el.classList.add("hidden");
+      }
+    });
     if (tab === "settings") {
       renderShareCanvas();
       renderWidgetCanvas();
@@ -1337,44 +1372,28 @@
     ctx.fillText(stats ? `${Math.floor(stats.cigs)}개비` : "0개비", padX + 36, cardY + 144);
     ctx.fillText(stats ? `${fmtWon(stats.saved)}원` : "0원", padX + cardW + 72, cardY + 144);
 
-    // Milestone Progress
-    const msY = cardY + cardH + (isTall ? 92 : 66);
-    const msTitle = stats
-      ? (stats.allDone ? "모든 생체 회복 단계 달성" : `${stats.curMs.time} · ${stats.curMs.title}`)
-      : "20분 뒤부터 몸이 먼저 반응해요";
-    const msPct = stats ? (stats.allDone ? 100 : stats.curPct) : 0;
+    // Reclaimed Time Card (replaces body change progress)
+    const timeY = cardY + cardH + (isTall ? 44 : 36);
+    const timeH = isTall ? 228 : 196;
+    const fullW = W - padX * 2;
+    drawGlassCard(ctx, padX, timeY, fullW, timeH);
 
     ctx.fillStyle = "rgba(204,251,241,0.72)";
-    ctx.font = "700 26px Pretendard, sans-serif";
-    ctx.fillText("현재 신체 회복 진행도", padX, msY);
+    ctx.font = "700 28px Pretendard, sans-serif";
+    ctx.fillText("되찾은 시간", padX + 40, timeY + 62);
 
-    ctx.fillStyle = "#F0FDFA";
-    ctx.font = "800 36px Pretendard, sans-serif";
-    ctx.fillText(msTitle, padX, msY + 54);
+    ctx.fillStyle = "#5EEAD4";
+    ctx.font = "800 72px 'Barlow Condensed', Pretendard, sans-serif";
+    ctx.fillText(stats ? fmtLife(stats.lifeMin) : "0분", padX + 40, timeY + (isTall ? 156 : 140));
 
-    // Progress bar
-    const barY = msY + 86;
-    const barW = W - padX * 2;
-    ctx.fillStyle = "rgba(255,255,255,0.14)";
-    roundRect(ctx, padX, barY, barW, 24, 12);
-    ctx.fill();
-    if (msPct > 0) {
-      const grad = ctx.createLinearGradient(padX, 0, padX + barW, 0);
-      grad.addColorStop(0, "#5EEAD4");
-      grad.addColorStop(1, "#34D399");
-      ctx.fillStyle = grad;
-      roundRect(ctx, padX, barY, Math.max(24, barW * (msPct / 100)), 24, 12);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = "#99F6E4";
-    ctx.font = "800 30px Pretendard, sans-serif";
-    ctx.fillText(`${msPct < 10 && msPct > 0 ? msPct.toFixed(1) : Math.floor(msPct)}%`, padX, barY + 66);
+    ctx.fillStyle = "rgba(204,251,241,0.58)";
+    ctx.font = "600 22px Pretendard, sans-serif";
+    ctx.fillText("1개비당 약 11분 기준", padX + 40, timeY + (isTall ? 196 : 174));
 
     // Footer
     ctx.fillStyle = "rgba(204,251,241,0.55)";
     ctx.font = "600 24px Pretendard, sans-serif";
-    const footText = stats ? `시작 ${fmtDateTime(session.startMs)}  ·  달성 ${stats.doneCount}/${MILESTONES.length}단계` : "오늘의 맑은 선택을 응원합니다";
+    const footText = stats ? `시작 ${fmtDateTime(session.startMs)}` : "오늘의 맑은 선택을 응원합니다";
     ctx.fillText(footText, padX, H - 80);
 
     try {
@@ -1582,6 +1601,35 @@
   $("goSettingsHistBtn").addEventListener("click", () => switchTab("settings"));
   if ($("quoteCard")) $("quoteCard").addEventListener("click", () => renderQuote(true));
 
+  // Non-sensitive 3D page-flip swipe across tabs (min 92px, horizontal/vertical >= 2.2x)
+  (() => {
+    const appEl = document.querySelector(".app");
+    if (!appEl) return;
+    let sx = 0, sy = 0, tracking = false;
+    appEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      if (document.querySelector(".modal-back.open")) return;
+      const t = e.target;
+      if (t && t.closest && t.closest("input, textarea, select, canvas, .share-preview-wrap")) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    appEl.addEventListener("touchend", (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = e.changedTouches && e.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - sx;
+      const dy = touch.clientY - sy;
+      if (Math.abs(dx) < 92) return;
+      if (Math.abs(dx) < Math.abs(dy) * 2.2) return;
+      const idx = TAB_ORDER.indexOf(activeTab);
+      if (dx < 0 && idx < TAB_ORDER.length - 1) switchTab(TAB_ORDER[idx + 1], "next");
+      else if (dx > 0 && idx > 0) switchTab(TAB_ORDER[idx - 1], "prev");
+    }, { passive: true });
+  })();
+
   document.querySelectorAll("[data-ratio]").forEach((b) => {
     b.classList.toggle("active", b.dataset.ratio === shareRatio);
     b.addEventListener("click", () => {
@@ -1602,7 +1650,7 @@
   }, 1000);
 
   // PWA Install & Optional Update
-  const APP_VERSION = "1.0.4";
+  const APP_VERSION = "1.0.5";
   let deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
