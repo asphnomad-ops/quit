@@ -869,7 +869,7 @@
         <button class="btn btn-primary" id="installPwaBtn" type="button">앱 설치하기</button>
         <button class="btn btn-soft" id="checkUpdBtn" type="button">업데이트 확인</button>
       </div>
-      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.7</div>
+      <div id="updStatus" style="font-size:11.5px;font-weight:700;color:var(--quiet);margin-top:8px;">현재 버전 v1.0.8</div>
     </div>
 
     <div class="card">
@@ -975,8 +975,10 @@
   const K_RATIO = "qs_share_ratio";
   const K_QUOTE_QUEUE = "qs_quote_queue";
   const K_QUOTE_CUR = "qs_quote_current";
+  const K_QUOTE_DATE = "qs_quote_date";
+  const K_QUOTE_LEN = "qs_quote_len";
 
-  const QUOTES = [
+  let QUOTES = [
     "흡연 충동은 딱 3분만 버티면 파도처럼 지나갑니다.",
     "방금 참은 한 개비가 내일 아침 숨을 한결 가볍게 만듭니다.",
     "찬물 한 잔 천천히 마시기 — 입과 손이 잠깐 쉬는 가장 빠른 방법이에요.",
@@ -1017,13 +1019,26 @@
     }
     return arr;
   }
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
   function nextQuote(advance) {
+    const today = todayKey();
+    const savedLen = parseInt(localStorage.getItem(K_QUOTE_LEN) || "0", 10);
     let queue = [];
     try {
       const raw = localStorage.getItem(K_QUOTE_QUEUE);
       const p = raw ? JSON.parse(raw) : [];
       if (Array.isArray(p)) queue = p;
     } catch (e) {}
+    if (savedLen !== QUOTES.length) {
+      // Quote bank expanded (e.g. 30 -> 1000): rebuild non-repeating shuffled deck
+      queue = shuffleIdx(QUOTES.length);
+      localStorage.setItem(K_QUOTE_LEN, String(QUOTES.length));
+      localStorage.setItem(K_QUOTE_QUEUE, JSON.stringify(queue));
+      localStorage.removeItem(K_QUOTE_CUR);
+    }
     let cur = null;
     try {
       const rawC = localStorage.getItem(K_QUOTE_CUR);
@@ -1032,7 +1047,9 @@
         if (Number.isFinite(n) && n >= 0 && n < QUOTES.length) cur = n;
       }
     } catch (e) {}
-    if (!advance && cur !== null) {
+    const savedDate = localStorage.getItem(K_QUOTE_DATE);
+    const dayChanged = savedDate !== today;
+    if (!advance && !dayChanged && cur !== null) {
       return { text: QUOTES[cur], seen: QUOTES.length - queue.length, total: QUOTES.length };
     }
     if (!queue.length) {
@@ -1044,6 +1061,7 @@
     const pick = queue.shift();
     localStorage.setItem(K_QUOTE_QUEUE, JSON.stringify(queue));
     localStorage.setItem(K_QUOTE_CUR, String(pick));
+    localStorage.setItem(K_QUOTE_DATE, today);
     return { text: QUOTES[pick], seen: QUOTES.length - queue.length, total: QUOTES.length };
   }
   function renderQuote(advance) {
@@ -1051,8 +1069,20 @@
     if (!qEl) return;
     const q = nextQuote(advance);
     qEl.textContent = `"${q.text}"`;
-    if ($("quoteProgress")) $("quoteProgress").textContent = `${q.seen} / ${q.total} · 탭해서 다음`;
+    if ($("quoteProgress")) $("quoteProgress").textContent = `${q.seen} / ${q.total} · 매일 자동 변경 · 탭해서 다음`;
   }
+  fetch("./quotes.json?v=1.0.8")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((arr) => {
+      if (Array.isArray(arr) && arr.length > 100) {
+        QUOTES = arr;
+        renderQuote(false);
+      }
+    })
+    .catch(() => {});
+  setInterval(() => {
+    if (localStorage.getItem(K_QUOTE_DATE) !== todayKey()) renderQuote(false);
+  }, 60000);
   function renderWidgetCanvas() {
     const canvas = $("widgetCanvas");
     if (!canvas) return;
@@ -1685,7 +1715,7 @@
   }, 1000);
 
   // PWA Install & Optional Update
-  const APP_VERSION = "1.0.7";
+  const APP_VERSION = "1.0.8";
   let deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();

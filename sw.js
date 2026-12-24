@@ -1,5 +1,5 @@
-const CACHE = "quit-pwa-v1.0.7";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./version.json", "./icon-192.png", "./icon-512.png"];
+const CACHE = "quit-pwa-v1.0.8";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./version.json", "./quotes.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => fetch(u, { cache: "reload" }).then((r) => (r.ok ? c.put(u, r) : null)).catch(() => null)))));
 });
